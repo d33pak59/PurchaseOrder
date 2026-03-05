@@ -27,7 +27,7 @@ public class PurchaseOrder {
     private PoStatus status;
 
     private Integer totalQuantity;
-    private String supplierId;
+//    private String supplierId;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
