@@ -66,6 +66,18 @@
 			<artifactId>s3</artifactId>
 		</dependency>
 
+		<!-- iText PDF -->
+		<dependency>
+			<groupId>com.itextpdf</groupId>
+			<artifactId>kernel</artifactId>
+			<version>7.2.5</version>
+		</dependency>
+		<dependency>
+			<groupId>com.itextpdf</groupId>
+			<artifactId>layout</artifactId>
+			<version>7.2.5</version>
+		</dependency>
+
 
 		<!--		Dotenv file-->
 		<!-- Source: https://mvnrepository.com/artifact/io.github.cdimascio/dotenv-java -->

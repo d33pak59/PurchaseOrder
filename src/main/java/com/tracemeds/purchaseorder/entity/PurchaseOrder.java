@@ -28,6 +28,11 @@ public class PurchaseOrder {
 
     private Integer totalQuantity;
 //    private String supplierId;
+//
+    @Column(name = "s3_pdf_key")
+    private String s3PdfKey;
+
+
 
     @CreationTimestamp
     private LocalDateTime createdAt;

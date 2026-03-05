@@ -1,0 +1,1 @@
+ALTER TABLE purchase_orders ADD COLUMN s3_pdf_key VARCHAR(255);

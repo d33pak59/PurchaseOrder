@@ -21,14 +21,16 @@ import java.util.stream.Collectors;
 @Slf4j
 public class PoGenerationService {
 
+    private final PoPdfService poPdfService;
+    private final S3Service s3Service;
     private final SqsClient sqsClient;
-    Dotenv dotenv = Dotenv.load();
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final ObjectMapper objectMapper;
+    Dotenv dotenv = Dotenv.load();
     private final String queueUrl=dotenv.get("SQS_QUEUE_URL");
 
 
-    //  STEP - Poll SQS using Scheduler for Set as per your preference to reduce cost;
+    //   Poll SQS using Scheduler for Set as per your preference to reduce cost;
 
     @Scheduled(fixedDelay = 300000) // 5 min for testing purpose
     public void pollAndGeneratePO() {
@@ -48,7 +50,7 @@ public class PoGenerationService {
         }
 
 
-        //  STEP 2: Deserialize all messages(from message type to IndentResponse type)
+        //   Deserialize all messages(from message type to IndentResponse type)
 
         List<IndentResponse> indentList = new ArrayList<>();
         Map<String, String> indentToReceiptHandle = new HashMap<>(); // to delete after processing
@@ -65,10 +67,26 @@ public class PoGenerationService {
         }
 
 
-        //  STEP 3:- Aggregate + Generate PO
+        //   Aggregate + Generate PO
         // (here I will using Drug Name for aggregation it will change once drugId will be passed)
 
         PurchaseOrder po = aggregateAndBuildPO(indentList);
+
+    // Save PO to database to get Po Number
+        purchaseOrderRepository.save(po);
+        log.info(" PO saved to DB: {}", po.getPoNumber());
+
+        // Generate PDF from saved PO
+        byte[] pdfBytes = poPdfService.generatePoPdf(po);
+
+        // Upload PDF to S3
+        String s3Key = s3Service.uploadPdf(po.getPoNumber(), pdfBytes);
+
+        // Save S3 key back in PO
+        po.setS3PdfKey(s3Key);
+        purchaseOrderRepository.save(po);
+
+        log.info(" PDF uploaded and S3 key saved for PO: {}", po.getPoNumber());
         purchaseOrderRepository.save(po);
         log.info(" PO saved to DB: {}", po.getPoNumber());
 
