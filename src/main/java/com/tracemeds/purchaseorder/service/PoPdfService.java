@@ -1,0 +1,142 @@
+package com.tracemeds.purchaseorder.service;
+
+import com.itextpdf.kernel.colors.ColorConstants;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.element.*;
+import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.UnitValue;
+import com.tracemeds.purchaseorder.entity.PoItems;
+import com.tracemeds.purchaseorder.entity.PoIndentMapping;
+import com.tracemeds.purchaseorder.entity.PurchaseOrder;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayOutputStream;
+
+@Service
+@Slf4j
+public class PoPdfService {
+
+    public byte[] generatePoPdf(PurchaseOrder po) {
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+
+            PdfWriter writer = new PdfWriter(baos);
+            PdfDocument pdfDoc = new PdfDocument(writer);
+            Document document = new Document(pdfDoc);
+
+            // ── Header ──────────────────────────────────────
+            document.add(new Paragraph("TRACEMEDS")
+                    .setFontSize(10)
+                    .setTextAlignment(TextAlignment.CENTER)
+                    .setFontColor(ColorConstants.GRAY));
+
+            document.add(new Paragraph("PURCHASE ORDER")
+                    .setFontSize(22)
+                    .setBold()
+                    .setTextAlignment(TextAlignment.CENTER));
+
+            document.add(new Paragraph("─────────────────────────────────────────")
+                    .setTextAlignment(TextAlignment.CENTER)
+                    .setFontColor(ColorConstants.LIGHT_GRAY));
+
+            document.add(new Paragraph(" "));
+
+            // ── PO Meta Details ──────────────────────────────
+            Table metaTable = new Table(UnitValue.createPercentArray(new float[]{2, 4}))
+                    .useAllAvailableWidth();
+
+            metaTable.addCell(new Cell().add(new Paragraph("PO Number").setBold())
+                    .setBorder(null));
+            metaTable.addCell(new Cell().add(new Paragraph(po.getPoNumber()))
+                    .setBorder(null));
+
+            metaTable.addCell(new Cell().add(new Paragraph("Status").setBold())
+                    .setBorder(null));
+            metaTable.addCell(new Cell().add(new Paragraph(po.getStatus().toString()))
+                    .setBorder(null));
+
+            metaTable.addCell(new Cell().add(new Paragraph("Total Quantity").setBold())
+                    .setBorder(null));
+            metaTable.addCell(new Cell().add(new Paragraph(String.valueOf(po.getTotalQuantity())))
+                    .setBorder(null));
+
+            metaTable.addCell(new Cell().add(new Paragraph("Created At").setBold())
+                    .setBorder(null));
+            metaTable.addCell(new Cell().add(new Paragraph(po.getCreatedAt().toString()))
+                    .setBorder(null));
+
+            document.add(metaTable);
+            document.add(new Paragraph(" "));
+
+            // ── Items Table ──────────────────────────────────
+            document.add(new Paragraph("Order Items")
+                    .setBold()
+                    .setFontSize(14)
+                    .setUnderline());
+
+            // 3 columns — itemName | totalQuantity | unitPrice
+            Table itemTable = new Table(UnitValue.createPercentArray(new float[]{4, 2, 2}))
+                    .useAllAvailableWidth();
+
+            // Header row
+            itemTable.addHeaderCell(headerCell("Drug Name"));
+            itemTable.addHeaderCell(headerCell("Quantity"));
+            itemTable.addHeaderCell(headerCell("Unit Price"));
+
+            // Data rows from your PoItems entity
+            for (PoItems item : po.getItems()) {
+                itemTable.addCell(item.getItemName());
+                itemTable.addCell(String.valueOf(item.getTotalQuantity()));
+                itemTable.addCell(item.getUnitPrice() != null
+                        ? "₹ " + item.getUnitPrice().toPlainString()
+                        : "N/A");
+            }
+
+            document.add(itemTable);
+            document.add(new Paragraph(" "));
+
+            // ── Indent Mapping Table ─────────────────────────
+            document.add(new Paragraph("Clubbed Indents")
+                    .setBold()
+                    .setFontSize(14)
+                    .setUnderline());
+
+            Table indentTable = new Table(UnitValue.createPercentArray(new float[]{1}))
+                    .useAllAvailableWidth();
+
+            indentTable.addHeaderCell(headerCell("Indent Number"));
+
+            for (PoIndentMapping mapping : po.getIndentMappings()) {
+                indentTable.addCell(mapping.getIndentNumber());
+            }
+
+            document.add(indentTable);
+
+            // ── Footer ───────────────────────────────────────
+            document.add(new Paragraph(" "));
+            document.add(new Paragraph("Generated by TraceMeds System")
+                    .setFontSize(9)
+                    .setFontColor(ColorConstants.GRAY)
+                    .setTextAlignment(TextAlignment.CENTER));
+
+            document.close();
+
+            log.info(" PDF generated for PO: {}", po.getPoNumber());
+            return baos.toByteArray();
+
+        } catch (Exception e) {
+            log.error(" PDF generation failed: {}", e.getMessage());
+            throw new RuntimeException("PDF generation failed", e);
+        }
+    }
+
+    // Helper — styled header cell
+    private Cell headerCell(String text) {
+        return new Cell()
+                .add(new Paragraph(text).setBold())
+                .setBackgroundColor(ColorConstants.LIGHT_GRAY)
+                .setTextAlignment(TextAlignment.CENTER);
+    }
+}

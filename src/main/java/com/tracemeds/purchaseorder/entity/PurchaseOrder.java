@@ -27,7 +27,12 @@ public class PurchaseOrder {
     private PoStatus status;
 
     private Integer totalQuantity;
-    private String supplierId;
+//    private String supplierId;
+//
+    @Column(name = "s3_pdf_key")
+    private String s3PdfKey;
+
+
 
     @CreationTimestamp
     private LocalDateTime createdAt;
